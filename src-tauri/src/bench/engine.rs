@@ -138,6 +138,7 @@ pub struct LoadedModel {
     languages: Vec<String>,
     supports_translate: bool,
     supports_vocabulary: bool,
+    supports_context_prompt: bool,
     /// Context prompt sent with every run (`--prompt`), to replay a dictation.
     prompt: Option<String>,
 }
@@ -184,11 +185,13 @@ impl LoadedModel {
                     .capabilities()
                     .map_err(|e| anyhow!("failed to read model capabilities: {e}"))?;
                 let supports_vocabulary = model.supports(Feature::Vocabulary);
+                let supports_context_prompt = model.supports(Feature::ContextPrompt);
                 Ok(Self {
                     session,
                     languages: caps.languages,
                     supports_translate: caps.supports_translate,
                     supports_vocabulary,
+                    supports_context_prompt,
                     prompt: None,
                 })
             }
@@ -234,7 +237,9 @@ impl LoadedModel {
             language: plan.language,
             target_language: plan.target_language,
             vocabulary,
-            prompt: self.prompt.clone(),
+            // As in the app (`asr_bias`): a model without a context prompt
+            // gets none, so a corpus with prompts also runs on such a model.
+            prompt: self.prompt.clone().filter(|_| self.supports_context_prompt),
             ..Default::default()
         };
         let vocabulary_sent = !run_options.vocabulary.is_empty();

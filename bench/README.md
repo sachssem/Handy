@@ -157,6 +157,11 @@ runs (retries included) and bare chunks per recording. The command fails when
 a recording has more bare chunks than its `bare` entry in the manifest allows
 (default 0); `--no-fail` only reports.
 
+`--texts <dir>` also writes every recording's text to `<dir>/<id>.txt`. Run it
+once per model to compare two models on the same dictations. The texts quote
+the dictations, so point it outside the repository. A model without a context
+prompt gets none, as in the app.
+
 The manifest holds recording names and nothing of their text. Two kinds of
 files are local and gitignored:
 

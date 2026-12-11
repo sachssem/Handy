@@ -20,6 +20,7 @@ use serde::Deserialize;
 
 use super::engine::{load_wav_16k, LoadedModel, ModelSpec};
 use super::longform::{cut_in_child, decode_overlapped};
+use crate::audio_toolkit::chunking::join_transcripts;
 use crate::chunk_overlap::is_bare;
 
 #[derive(Parser, Debug)]
@@ -46,6 +47,11 @@ pub struct PunctuationArgs {
     /// Report recordings over their allowance without a failing exit status.
     #[arg(long)]
     pub no_fail: bool,
+    /// Write every recording's text to `<dir>/<id>.txt`, to compare two models
+    /// on the same dictations. The texts quote the user: keep the directory
+    /// out of the repository.
+    #[arg(long)]
+    pub texts: Option<PathBuf>,
 }
 
 /// The committed list of recordings. It holds no text of a dictation.
@@ -135,6 +141,13 @@ pub(super) fn run(args: PunctuationArgs) -> Result<()> {
             },
         )?;
         let bare = texts.iter().filter(|text| is_bare(text)).count();
+        if let Some(dir) = &args.texts {
+            std::fs::create_dir_all(dir)?;
+            std::fs::write(
+                dir.join(format!("{}.txt", case.id)),
+                join_transcripts(&texts) + "\n",
+            )?;
+        }
         println!(
             "{:<20} {:>5.1}s {:>6} {:>5} {:>5.1}s  {bare} ({}){}",
             case.id,
