@@ -53,4 +53,6 @@ __pycache__/
 bench/corpus/**/*.wav
 bench/corpus/history-stubs.toml
 bench/corpus/punctuation/context.toml
+# The private repository that holds them (scripts/corpus-audio.sh).
+bench/corpus-audio.git/
 bench/results/

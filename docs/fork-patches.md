@@ -1249,8 +1249,15 @@ manifest entry allows. The manifest holds recording names only; the WAVs and
 `context.toml` (vocabulary and the context prompts, which quote the user's
 text) are gitignored.
 
+The gitignored recordings and `context.toml` are backed up in the private
+repository `sachssem/handy-bench-corpus`. Its git directory is
+`bench/corpus-audio.git` in the main checkout (gitignored) and its work tree is
+`bench/corpus`, so the files stay where the bench reads them.
+`scripts/corpus-audio.sh push` commits and pushes new recordings,
+`scripts/corpus-audio.sh pull` fetches them on another machine.
+
 - **New files:** `src-tauri/src/bench/` (including `regression.rs` and `punctuation.rs`), `src-tauri/src/bin/handy-bench.rs`,
-  `bench/` (README + corpus manifest).
+  `bench/` (README + corpus manifest), `scripts/corpus-audio.sh`.
 - **Upstream files touched:** `lib.rs` (one `pub mod bench;`), `Cargo.toml`
   (`toml` + `[[bin]]`), `managers/transcription.rs` (`transcribe_cpp_run_plan`
   and `post_process_transcription_text` made `pub(crate)`).

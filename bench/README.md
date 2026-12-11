@@ -5,8 +5,19 @@ tweak dictate better?" into a measurable number. It runs a corpus of **your own
 voice** through an ASR model + pipeline config, scores the output, and writes
 comparable JSON + markdown reports.
 
-Your voice never leaves the machine: recordings (`bench/corpus/**/*.wav`) and run
-outputs (`bench/results/`) are git-ignored. Only `manifest.toml` is committed.
+Your voice never reaches the public fork: recordings (`bench/corpus/**/*.wav`)
+and run outputs (`bench/results/`) are git-ignored. Only `manifest.toml` is
+committed.
+
+The recordings and `context.toml` are backed up in the private repository
+`sachssem/handy-bench-corpus`. Its git directory is `bench/corpus-audio.git` in
+the main checkout and its work tree is `bench/corpus`, so there is no second
+copy of the files. After adding or removing a recording:
+
+```bash
+scripts/corpus-audio.sh push   # commit and push the recordings
+scripts/corpus-audio.sh pull   # fetch them, also on a new machine
+```
 
 The harness is the `handy-bench` binary (`src-tauri/src/bin/handy-bench.rs`,
 logic in `src-tauri/src/bench/`). Build it with:

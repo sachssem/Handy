@@ -217,6 +217,7 @@ PROBES=(
   # -- benchmark harness (bench/) --
   "bench: module wired in|src-tauri/src/lib.rs|^(pub )?mod bench;"
   "bench: binary entry point|src-tauri/src/bin/handy-bench.rs|handy_app_lib::bench::run"
+  "bench: private recordings repository ignored|.gitignore|^bench/corpus-audio\.git/$"
 )
 
 # Upstream-owned files that carry fork edits MUST retain a `fork(voice-control)`
