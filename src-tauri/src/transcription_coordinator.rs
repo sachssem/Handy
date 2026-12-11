@@ -1,5 +1,8 @@
 use crate::actions::ACTION_MAP;
 use crate::managers::audio::AudioRecordingManager;
+// fork(voice-control): recording-limit auto-stop.
+use crate::managers::model::recording_limit_for_model_id;
+use crate::settings::get_settings;
 use crate::settings::ShortcutActivation;
 use log::{debug, error, warn};
 use serde::{Deserialize, Serialize};
@@ -7,8 +10,9 @@ use specta::Type;
 use std::sync::mpsc::{self, Sender};
 use std::sync::Arc;
 use std::thread;
-use std::time::{Duration, Instant};
-use tauri::{AppHandle, Manager};
+// fork(voice-control): SystemTime/UNIX_EPOCH/Emitter for the recording limit.
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use tauri::{AppHandle, Emitter, Manager};
 use tauri_specta::Event;
 
 const DEBOUNCE: Duration = Duration::from_millis(30);
@@ -204,10 +208,20 @@ enum Effect {
     },
 }
 
+// fork(voice-control): payload for the overlay's recording-limit countdown.
+#[derive(Clone, Debug, Serialize)]
+struct RecordingLimitEvent {
+    deadline_epoch_ms: u64,
+    limit_ms: u64,
+    warning_ms: u64,
+}
+
 /// Commands processed sequentially by the coordinator thread.
 enum Command {
     Input(InputEvent),
     Cancel { recording_was_active: bool },
+    // fork(voice-control): the recording-limit timer for `session_id` fired.
+    AutoStop { session_id: u64 },
     ProcessingFinished,
 }
 
@@ -259,6 +273,15 @@ struct CoordinatorState {
     last_press: Option<Instant>,
     pending_release: Option<PendingRelease>,
     pending_press: Option<PendingPress>,
+    // fork(voice-control): bumped on every recording start so a recording-limit
+    // timer from an earlier session can never stop a later one.
+    recording_session: u64,
+    // fork(voice-control): a toggle press while a dictation is processed
+    // starts the next recording at once (see `overlap`). Set per input by the
+    // coordinator thread; off in the upstream tests.
+    overlap: bool,
+    // fork(voice-control): dictations stopped and not yet finished.
+    processing: u32,
 }
 
 impl CoordinatorState {
@@ -269,6 +292,9 @@ impl CoordinatorState {
             last_press: None,
             pending_release: None,
             pending_press: None,
+            recording_session: 0,
+            overlap: false,
+            processing: 0,
         }
     }
 
@@ -344,6 +370,25 @@ impl CoordinatorState {
         // input against any already-remembered press instead of dropping it
         // silently.
         if let Stage::Processing = self.stage {
+            // fork(voice-control): record over the running transcription.
+            // Toggle presses only: a key held through the earlier dictation's
+            // paste would add its modifier to the paste's keystroke.
+            if self.overlap
+                && input.is_pressed
+                && input.mode == ShortcutActivation::Toggle
+                && self.pending_press.is_none()
+            {
+                debug!(
+                    "Starting '{}' over the running transcription",
+                    input.binding_id
+                );
+                return Some(self.begin_recording(
+                    input.binding_id,
+                    input.hotkey_string,
+                    now,
+                    true,
+                ));
+            }
             // Only one press can be remembered. Once a binding has claimed it,
             // inputs for a different binding are ignored — the same rule as a
             // different binding pressed while recording — rather than silently
@@ -509,12 +554,46 @@ impl CoordinatorState {
         if !matches!(self.stage, Stage::Processing)
             && (recording_was_active || matches!(self.stage, Stage::Recording(_)))
         {
-            self.stage = Stage::Idle;
+            // fork(voice-control): a recording cancelled over a running
+            // transcription leaves that dictation processing.
+            self.stage = if self.processing > 0 {
+                Stage::Processing
+            } else {
+                Stage::Idle
+            };
             self.hold = None;
         }
     }
 
+    // fork(voice-control): the recording-limit timer fired. Stop only if the
+    // session it was scheduled for is still the one recording.
+    fn on_auto_stop(&mut self, session_id: u64) -> Option<Effect> {
+        let Stage::Recording(binding_id) = &self.stage else {
+            debug!("Ignoring auto-stop for session {session_id}; not recording");
+            return None;
+        };
+        if self.recording_session != session_id {
+            debug!(
+                "Ignoring stale auto-stop for session {session_id}; active session is {}",
+                self.recording_session
+            );
+            return None;
+        }
+        let binding_id = binding_id.clone();
+        self.pending_release = None;
+        debug!("Auto-stopping recording session {session_id} before model limit");
+        Some(self.begin_processing(binding_id, crate::journal::AUTO_STOP_TRIGGER.to_string()))
+    }
+
     fn on_processing_finished(&mut self) -> Option<Effect> {
+        // fork(voice-control): an earlier dictation ended while a newer one
+        // records or is still processed; the stage is the newer one's.
+        self.processing = self.processing.saturating_sub(1);
+        if matches!(self.stage, Stage::Recording(_))
+            || (self.processing > 0 && matches!(self.stage, Stage::Processing))
+        {
+            return None;
+        }
         self.stage = Stage::Idle;
         self.hold = None;
         let pending = self.pending_press.take()?;
@@ -551,6 +630,8 @@ impl CoordinatorState {
     ) -> Effect {
         self.stage = Stage::Recording(binding_id.clone());
         self.hold = Some(Hold { pressed_at, locked });
+        // fork(voice-control): new session for the recording-limit timer.
+        self.recording_session = self.recording_session.wrapping_add(1);
         Effect::Start {
             binding_id,
             hotkey_string,
@@ -558,6 +639,8 @@ impl CoordinatorState {
     }
 
     fn begin_processing(&mut self, binding_id: String, hotkey_string: String) -> Effect {
+        // fork(voice-control): counted until its `ProcessingFinished`.
+        self.processing += 1;
         self.stage = Stage::Processing;
         self.hold = None;
         Effect::Stop {
@@ -583,6 +666,8 @@ pub fn is_transcribe_binding(id: &str) -> bool {
 impl TranscriptionCoordinator {
     pub fn new(app: AppHandle) -> Self {
         let (tx, rx) = mpsc::channel();
+        // fork(voice-control): the recording-limit timer posts AutoStop back.
+        let worker_tx = tx.clone();
 
         thread::spawn(move || {
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -595,7 +680,7 @@ impl TranscriptionCoordinator {
                             Err(mpsc::RecvTimeoutError::Timeout) => {
                                 let was_locked = state.is_recording_locked();
                                 if let Some(effect) = state.on_grace_expired() {
-                                    run_effect(&app, &mut state, effect);
+                                    run_effect(&app, &worker_tx, &mut state, effect);
                                 }
                                 if !was_locked && state.is_recording_locked() {
                                     emit_recording_phase(&app, RecordingPhase::Locked);
@@ -619,8 +704,12 @@ impl TranscriptionCoordinator {
                             // effect (first-activation mic init) cannot turn a
                             // tap into a hold (#2089).
                             let now = input.received_at;
+                            // fork(voice-control): whether this press may
+                            // record over a running transcription.
+                            state.overlap = matches!(state.stage, Stage::Processing)
+                                && crate::overlap::allowed(&app);
                             if let Some(effect) = state.on_input(input, now) {
-                                run_effect(&app, &mut state, effect);
+                                run_effect(&app, &worker_tx, &mut state, effect);
                             }
                         }
                         Command::Cancel {
@@ -634,9 +723,15 @@ impl TranscriptionCoordinator {
                                 emit_recording_phase(&app, RecordingPhase::Cancelled);
                             }
                         }
+                        // fork(voice-control): recording-limit auto-stop.
+                        Command::AutoStop { session_id } => {
+                            if let Some(effect) = state.on_auto_stop(session_id) {
+                                run_effect(&app, &worker_tx, &mut state, effect);
+                            }
+                        }
                         Command::ProcessingFinished => {
                             if let Some(effect) = state.on_processing_finished() {
-                                run_effect(&app, &mut state, effect);
+                                run_effect(&app, &worker_tx, &mut state, effect);
                             }
                         }
                     }
@@ -732,7 +827,7 @@ impl TranscriptionCoordinator {
     }
 }
 
-fn run_effect(app: &AppHandle, state: &mut CoordinatorState, effect: Effect) {
+fn run_effect(app: &AppHandle, tx: &Sender<Command>, state: &mut CoordinatorState, effect: Effect) {
     match effect {
         Effect::Start {
             binding_id,
@@ -742,6 +837,8 @@ fn run_effect(app: &AppHandle, state: &mut CoordinatorState, effect: Effect) {
             state.on_start_result(&binding_id, started);
             if started {
                 emit_recording_phase(app, RecordingPhase::Started);
+                // fork(voice-control): enforce the model's safe recording limit.
+                schedule_recording_limit(app, tx, state.recording_session);
             }
         }
         Effect::Stop {
@@ -777,6 +874,61 @@ fn stop(app: &AppHandle, binding_id: &str, hotkey_string: &str) {
         return;
     };
     action.stop(app, binding_id, hotkey_string);
+}
+
+// fork(voice-control): extra recording after the overlay countdown ends.
+const RECORDING_LIMIT_GRACE_MS: u64 = 1_000;
+
+// fork(voice-control): enforce the selected model's measured safe recording limit.
+fn schedule_recording_limit(app: &AppHandle, tx: &Sender<Command>, session_id: u64) {
+    let settings = get_settings(app);
+    if !settings.auto_stop_recording_on_limit {
+        return;
+    }
+
+    let Some(limit) =
+        recording_limit_for_model_id(&settings.selected_model, settings.long_form_chunking)
+    else {
+        return;
+    };
+
+    let deadline_epoch_ms = SystemTime::now()
+        .checked_add(Duration::from_millis(limit.max_recording_ms))
+        .and_then(|deadline| deadline.duration_since(UNIX_EPOCH).ok())
+        .map(|duration| duration.as_millis().min(u128::from(u64::MAX)) as u64)
+        .unwrap_or(u64::MAX);
+
+    let event = RecordingLimitEvent {
+        deadline_epoch_ms,
+        limit_ms: limit.max_recording_ms,
+        warning_ms: limit.warning_ms.min(limit.max_recording_ms),
+    };
+    // fork(voice-control): emit on the main thread, queued behind the
+    // `show-overlay` emit (also main-thread). Emitted from here directly it
+    // could reach the webview first, and the show handler's reset of the
+    // previous session's limit would then wipe this session's countdown.
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        match handle.emit_to("recording_overlay", "recording-limit", event) {
+            Ok(()) => debug!(
+                "recording-limit sent: limit_ms={} deadline_epoch_ms={deadline_epoch_ms}",
+                limit.max_recording_ms
+            ),
+            Err(err) => debug!("Failed to emit recording limit event: {err}"),
+        }
+    });
+
+    let tx = tx.clone();
+    thread::spawn(move || {
+        // fork(voice-control): keep recording briefly past the countdown so the
+        // word spoken as it hits zero is not cut off.
+        thread::sleep(Duration::from_millis(
+            limit.max_recording_ms + RECORDING_LIMIT_GRACE_MS,
+        ));
+        if tx.send(Command::AutoStop { session_id }).is_err() {
+            warn!("Transcription coordinator channel closed before auto-stop");
+        }
+    });
 }
 
 #[cfg(test)]
@@ -1733,5 +1885,86 @@ mod tests {
             "held 400ms since the real key-down: must stop, not lock"
         );
         assert_eq!(state.stage, Stage::Processing);
+    }
+
+    // fork(voice-control): recording over a running transcription (`overlap`).
+
+    #[test]
+    fn toggle_press_during_processing_records_at_once_when_overlap_is_on() {
+        let mut state = CoordinatorState::new();
+        let t0 = Instant::now();
+        drive_into_processing(&mut state, t0);
+        state.overlap = true;
+
+        let effect = state.on_input(toggle_input(true), t0 + ms(200));
+        assert!(matches!(effect, Some(Effect::Start { .. })));
+        assert_eq!(state.stage, Stage::Recording(BINDING.to_string()));
+        assert!(state.pending_press.is_none());
+        assert!(state.is_recording_locked());
+    }
+
+    #[test]
+    fn earlier_dictation_finishing_leaves_the_new_recording_alone() {
+        let mut state = CoordinatorState::new();
+        let t0 = Instant::now();
+        drive_into_processing(&mut state, t0);
+        state.overlap = true;
+        assert!(state.on_input(toggle_input(true), t0 + ms(200)).is_some());
+
+        assert!(state.on_processing_finished().is_none());
+        assert_eq!(state.stage, Stage::Recording(BINDING.to_string()));
+
+        // The next press stops the recording as usual.
+        let effect = state.on_input(toggle_input(true), t0 + ms(400));
+        assert!(matches!(effect, Some(Effect::Stop { .. })));
+        assert!(state.on_processing_finished().is_none());
+        assert_eq!(state.stage, Stage::Idle);
+    }
+
+    #[test]
+    fn two_dictations_in_processing_end_with_the_second() {
+        let mut state = CoordinatorState::new();
+        let t0 = Instant::now();
+        drive_into_processing(&mut state, t0);
+        state.overlap = true;
+        assert!(state.on_input(toggle_input(true), t0 + ms(200)).is_some());
+        assert!(state.on_input(toggle_input(true), t0 + ms(400)).is_some());
+        assert_eq!(state.processing, 2);
+
+        assert!(state.on_processing_finished().is_none());
+        assert_eq!(
+            state.stage,
+            Stage::Processing,
+            "the second dictation is still processed"
+        );
+        assert!(state.on_processing_finished().is_none());
+        assert_eq!(state.stage, Stage::Idle);
+    }
+
+    #[test]
+    fn cancelling_the_new_recording_returns_to_processing() {
+        let mut state = CoordinatorState::new();
+        let t0 = Instant::now();
+        drive_into_processing(&mut state, t0);
+        state.overlap = true;
+        assert!(state.on_input(toggle_input(true), t0 + ms(200)).is_some());
+
+        state.on_cancel(true);
+        assert_eq!(state.stage, Stage::Processing);
+        assert!(state.on_processing_finished().is_none());
+        assert_eq!(state.stage, Stage::Idle);
+    }
+
+    #[test]
+    fn hold_press_during_processing_is_still_remembered_with_overlap_on() {
+        let mut state = CoordinatorState::new();
+        let t0 = Instant::now();
+        drive_into_processing(&mut state, t0);
+        state.overlap = true;
+
+        let press = input(ShortcutActivation::PushToTalk, true);
+        assert!(state.on_input(press, t0 + ms(200)).is_none());
+        assert_eq!(state.stage, Stage::Processing);
+        assert!(state.pending_press.is_some());
     }
 }

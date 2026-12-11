@@ -73,6 +73,9 @@ pub enum Response {
     },
     Loaded(LoadedInfo),
     Transcript(Transcript),
+    /// fork(voice-control): the partial transcript of a run that hit the
+    /// output token budget (`OutputTruncated`).
+    Truncated(Transcript),
     Fed {
         update: StreamUpdate,
         /// Present only when the committed or tentative text changed.
@@ -165,6 +168,10 @@ pub struct LoadedInfo {
     /// run (whisper today); other models' long audio is chunked by Handy.
     pub supports_long_form: bool,
     pub supports_vocabulary: bool,
+    /// fork(voice-control): `RunOptions::prompt` reaches a conditioning slot
+    /// (`Feature::ContextPrompt`), for the app-context ASR bias (`asr_bias`).
+    #[serde(default)]
+    pub supports_context_prompt: bool,
 }
 
 /// Encode one frame. Refuses a section the reader would refuse, so an

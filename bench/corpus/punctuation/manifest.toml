@@ -1,0 +1,214 @@
+# Real dictations decoded as the app does, to count chunks without punctuation
+# (`handy-bench punctuation`, see bench/README.md). The recordings and
+# `context.toml` (vocabulary, context prompts) are local and gitignored.
+# `id` is the recording's file name; `bare` is the number of chunks that still
+# come back without punctuation, 0 if absent.
+
+[[case]]
+id = "handy-1796491365"
+
+[[case]]
+id = "handy-1796492830"
+
+[[case]]
+id = "handy-1796492871"
+
+[[case]]
+id = "handy-1796493252"
+
+[[case]]
+id = "handy-1796493317"
+
+[[case]]
+id = "handy-1796493764"
+
+[[case]]
+id = "handy-1796494709"
+
+[[case]]
+id = "handy-1796495143"
+
+[[case]]
+id = "handy-1796495494"
+
+[[case]]
+id = "handy-1796495675"
+
+[[case]]
+id = "handy-1796496087"
+
+[[case]]
+id = "handy-1796496166"
+
+[[case]]
+id = "handy-1796496192"
+
+[[case]]
+id = "handy-1796496222"
+
+[[case]]
+id = "handy-1796496276"
+
+[[case]]
+id = "handy-1796496326"
+
+[[case]]
+id = "handy-1796497415"
+
+[[case]]
+id = "handy-1796497454"
+
+[[case]]
+id = "handy-1796497482"
+
+[[case]]
+id = "handy-1796501908"
+
+[[case]]
+id = "handy-1796501922"
+
+[[case]]
+id = "handy-1796501955"
+
+[[case]]
+id = "handy-1796502160"
+
+[[case]]
+id = "handy-1796502796"
+
+[[case]]
+id = "handy-1796521391"
+
+[[case]]
+id = "handy-1796580752"
+
+[[case]]
+id = "handy-1796581022"
+
+[[case]]
+id = "handy-1796581039"
+
+[[case]]
+id = "handy-1796621262"
+
+[[case]]
+id = "handy-1796629325"
+
+[[case]]
+id = "handy-1796742574"
+
+[[case]]
+id = "handy-1796847845"
+
+[[case]]
+id = "handy-1796848241"
+
+[[case]]
+id = "handy-1796848868"
+
+[[case]]
+id = "handy-1796851550"
+
+[[case]]
+id = "handy-1796851618"
+
+[[case]]
+id = "handy-1796851962"
+
+[[case]]
+id = "handy-1796852472"
+bare = 1
+
+[[case]]
+id = "handy-1796852966"
+
+[[case]]
+id = "handy-1796852984"
+
+[[case]]
+id = "handy-1796853126"
+
+[[case]]
+id = "handy-1796865959"
+
+[[case]]
+id = "handy-1796910779"
+
+[[case]]
+id = "handy-1796949859"
+
+[[case]]
+id = "handy-1796994231"
+
+[[case]]
+id = "handy-1796994602"
+
+[[case]]
+id = "handy-1796994954"
+
+[[case]]
+id = "handy-1796995665"
+
+[[case]]
+id = "handy-1796995706"
+
+[[case]]
+id = "handy-1796995947"
+
+[[case]]
+id = "handy-1796996087"
+
+[[case]]
+id = "handy-1796996236"
+
+[[case]]
+id = "handy-1796996542"
+
+[[case]]
+id = "handy-1796996818"
+
+[[case]]
+id = "handy-1796996967"
+
+[[case]]
+id = "t3-1794935677"
+
+[[case]]
+id = "t3-1794936162"
+
+[[case]]
+id = "t3-1794936453"
+
+[[case]]
+id = "t3-1794966447"
+
+[[case]]
+id = "t3-1795550559"
+
+[[case]]
+id = "t3-1795553248"
+
+[[case]]
+id = "t3-1795879111"
+
+[[case]]
+id = "t3-1796922262"
+
+[[case]]
+id = "t3-1796922605"
+bare = 1
+
+[[case]]
+id = "t3-1796922698"
+
+[[case]]
+id = "t3-1796922973"
+
+[[case]]
+id = "t3-1796923330"
+
+[[case]]
+id = "t3-1796923362"
+
+[[case]]
+id = "t3-1796926080"

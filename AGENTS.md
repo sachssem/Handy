@@ -259,3 +259,39 @@ See the [Troubleshooting](README.md#troubleshooting) section in README.md.
 - **Full contributor workflow:** [CONTRIBUTING.md](CONTRIBUTING.md).
 
 **Commits:** Use conventional commit prefixes (`feat:`, `fix:`, `docs:`, `refactor:`, `chore:`). Focus the message on _why_, not _what_.
+
+---
+
+<!-- ============================================================== -->
+<!-- FORK SECTION — everything below is fork-specific (voice-control).
+     Kept as one additive block at the end of the file to minimize
+     rebase conflicts with upstream. On conflict: keep upstream's
+     changes above, keep this block below. -->
+<!-- ============================================================== -->
+
+# Fork Workflow (voice-control)
+
+This repository is a long-lived personal fork of [cjpais/Handy](https://github.com/cjpais/Handy) for voice-control/dictation ergonomics ([docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)). Everything above this heading is upstream's; leave it untouched. Procedures (upstream sync, debug helpers, release build) live in [docs/fork-workflow.md](docs/fork-workflow.md).
+
+## Agent Operating Rules (read this first)
+
+Keep upstream updates cheap to absorb. Route every instruction:
+
+1. **Branch:** all fork work lands on `voice-control` (directly or via a short-lived `feat/*` cut from it). Never commit to `main`, never open a PR or issue upstream for fork-only features.
+2. **Additive over invasive:** default to a new fork-owned module (`src-tauri/src/<feature>/`, a new component). Touch an upstream-owned file only at a narrow hook, and mark each such edit with a `// fork(voice-control): …` comment. `scripts/fork-check.sh` asserts these markers.
+3. **Document and probe:** a new fork feature adds a section in [`docs/fork-patches.md`](docs/fork-patches.md) (files, hook points, "Upstream check") and a probe in `scripts/fork-check.sh`. A follow-up fix updates its feature's section. Syncs squash fork commits, so that section keeps a feature droppable.
+4. **Gate:** run `scripts/fork-check.sh` (a fast grep) before finishing any task that touched an upstream-owned file. It must pass.
+5. **Absorbing upstream:** never hand-run a rebase or merge; use `scripts/sync-upstream.sh` ([procedure](docs/fork-workflow.md#upstream-update-procedure)).
+6. **Release builds:** only via `scripts/build-signed-dmg.sh`, never `bun run tauri build` ([details](docs/fork-workflow.md#fork-build-local-signed-dmg)).
+7. **Commit and push:** once a change passes its checks, commit and push it to `origin` without asking. Fold a correction of your own latest work into its commit (amend or `--fixup` plus autosquash) and push with `--force-with-lease`, after a fetch shows nothing new on the branch. Anything else becomes a new commit. Stage only your own files.
+
+If unsure, pick the option that keeps syncs cheap and say so. Follow the upstream conventions above (i18n, `cargo fmt`/`clippy`, ESLint, conventional commits with the normal `feat:` prefix).
+
+## Remotes & Branches
+
+- `upstream` (`cjpais/Handy`): never push here. `origin` (`sachssem/Handy`): all pushes go here.
+- `main`: pure upstream mirror, only fast-forwarded to `upstream/main`. Never commit to it.
+- `voice-control`: the fork's mainline. DMGs build from it. Force-push only with `--force-with-lease`, only on `voice-control`/`feat/*`.
+- `feat/*`: short-lived, cut from `voice-control`, rebase-merged back as 1–3 clean commits.
+
+Fork-owned (change freely): this section, `docs/{REQUIREMENTS,fork-patches,fork-workflow}.md`, `scripts/{build-signed-dmg,sync-upstream,fork-check}.sh`, and the modules listed in `docs/fork-patches.md`.

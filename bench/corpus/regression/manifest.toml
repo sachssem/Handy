@@ -1,0 +1,322 @@
+# Real local dictations. WAVs remain gitignored. Do not infer truth from ASR.
+
+[[case]]
+id = "real-1791034451-false-point"
+spoken = "Der Punkt ist, dass wir noch warten müssen"
+target = "Der Punkt ist, dass wir noch warten müssen."
+tags = ["de", "false-positive"]
+variants = ["normal"]
+status = "ready"
+needs_llm = false
+[case.provenance]
+source_wav = "handy-1791034451.wav"
+date = "2026-10-03T15:34:11+02:00"
+history_id = 326
+
+[[case]]
+id = "real-1791034460-false-comma"
+spoken = "Da ist ein Komma zu viel im Satz"
+target = "Da ist ein Komma zu viel im Satz."
+tags = ["de", "false-positive"]
+variants = ["normal"]
+status = "ready"
+needs_llm = false
+[case.provenance]
+source_wav = "handy-1791034460.wav"
+date = "2026-10-03T15:34:20+02:00"
+history_id = 327
+
+[[case]]
+id = "real-1791034470-path"
+spoken = "Tilde Slash Code Slash Handy"
+target = "~/Code/Handy"
+tags = ["de", "path"]
+variants = ["normal"]
+status = "ready"
+needs_llm = false
+case_insensitive_path = true
+notes = "Case-insensitive path match is a soft pass; path spelling and separators must match."
+[case.provenance]
+source_wav = "handy-1791034470.wav"
+date = "2026-10-03T15:34:34+02:00"
+history_id = 328
+
+[[case]]
+id = "real-1791034507-email"
+spoken = "Schreib an marc at example Punkt com"
+target = "Schreib an marc@example.com"
+tags = ["de", "email"]
+variants = ["normal"]
+status = "ready"
+needs_llm = false
+[case.provenance]
+source_wav = "handy-1791034507.wav"
+date = "2026-10-03T15:35:07+02:00"
+history_id = 329
+
+[[case]]
+id = "real-1791034515-file"
+spoken = "Öffne die Datei readme Punkt md im Ordner docs"
+target = "Öffne die Datei readme.md im Ordner docs."
+tags = ["de", "path"]
+variants = ["normal"]
+status = "ready"
+needs_llm = false
+[case.provenance]
+source_wav = "handy-1791034515.wav"
+date = "2026-10-03T15:35:15+02:00"
+history_id = 330
+
+[[case]]
+id = "real-1791116944-list"
+spoken = "Einkaufsliste Doppelpunkt Punkt eins Milch Punkt zwei Eier Punkt drei Brot"
+target = "Einkaufsliste:\n1. Milch\n2. Eier\n3. Brot"
+tags = ["de", "list"]
+variants = ["normal"]
+status = "ready"
+needs_llm = false
+[case.provenance]
+source_wav = "handy-1791116944.wav"
+date = "2026-10-04T14:29:06+02:00"
+history_id = 332
+
+[[case]]
+id = "real-1791117015-false-point"
+spoken = "Der Punkt ist, dass wir noch warten müssen"
+target = "Der Punkt ist, dass wir noch warten müssen."
+tags = ["de", "false-positive"]
+variants = ["normal"]
+status = "ready"
+needs_llm = false
+[case.provenance]
+source_wav = "handy-1791117015.wav"
+date = "2026-10-04T14:30:22+02:00"
+history_id = 333
+
+[[case]]
+id = "real-1791117030-false-point"
+spoken = "Der Punkt ist, dass wir noch warten müssen"
+target = "Der Punkt ist, dass wir noch warten müssen."
+tags = ["de", "false-positive"]
+variants = ["normal"]
+status = "ready"
+needs_llm = false
+[case.provenance]
+source_wav = "handy-1791117030.wav"
+date = "2026-10-04T14:30:32+02:00"
+history_id = 334
+
+[[case]]
+id = "real-1791117045-email"
+spoken = "Schreib an marc at example Punkt com"
+target = "Schreib an marc@example.com."
+tags = ["de", "email"]
+variants = ["normal"]
+status = "ready"
+needs_llm = false
+notes = "Matched by prefix: history now contains post-processed text; spoken reference supplied by the user."
+[case.provenance]
+source_wav = "handy-1791117045.wav"
+date = "2026-10-04T14:30:47+02:00"
+history_id = 335
+
+[[case]]
+id = "real-1791117074-quotes"
+spoken = "He said quote this is fine end quote"
+target = "He said, \"This is fine.\""
+tags = ["en", "quotes"]
+variants = ["normal"]
+status = "ready"
+needs_llm = false
+notes = "Matched by prefix: history now contains post-processed text; spoken reference supplied by the user."
+[case.provenance]
+source_wav = "handy-1791117074.wav"
+date = "2026-10-04T14:31:16+02:00"
+history_id = 336
+
+[[case]]
+id = "real-1791117087-self-correction"
+spoken = "Wir treffen uns um drei, nein warte, um vier"
+target = "Wir treffen uns um vier."
+tags = ["de", "self-correction"]
+variants = ["normal"]
+status = "ready"
+needs_llm = true
+[case.provenance]
+source_wav = "handy-1791117087.wav"
+date = "2026-10-04T14:31:28+02:00"
+history_id = 337
+
+[[case]]
+id = "real-1791117116-truncation"
+spoken = "Okay, dann machen wir das Ganze mal weiter bis zum"
+target = "TODO"
+tags = ["de", "truncation"]
+variants = ["normal"]
+status = "pending_truth"
+needs_llm = false
+[case.provenance]
+source_wav = "handy-1791117116.wav"
+date = "2026-10-04T14:31:57+02:00"
+history_id = 338
+
+[[case]]
+id = "real-1791117171-long-pause"
+spoken = "So, dann wollen wir doch mal die längere Sprachpause ausführlich testen und dabei prüfen, ob wir die längere Pause sauber verarbeitet bekommen am Ende."
+target = "So, dann wollen wir doch mal die längere Sprachpause ausführlich testen und dabei prüfen, ob wir die längere Pause sauber verarbeitet bekommen am Ende."
+tags = ["de", "long-pause"]
+variants = ["normal"]
+status = "ready"
+needs_llm = false
+[case.provenance]
+source_wav = "handy-1791117171.wav"
+date = "2026-10-04T14:32:53+02:00"
+history_id = 339
+
+# Imported 2026-12-11: dictated lists. The spoken text of the first five is the
+# user's own test phrase; the last one is the dictation that opened no bullet.
+[[case]]
+id = "real-1796496160-list-stichpunkt"
+spoken = "Stichpunkt Milch kaufen Stichpunkt Brot holen"
+target = "- Milch kaufen.\n- Brot holen."
+tags = ["de", "list"]
+variants = ["normal"]
+status = "ready"
+needs_llm = false
+[case.provenance]
+source_wav = "handy-1796496166.wav"
+date = "2026-12-05T19:42:46+01:00"
+history_id = 833
+
+[[case]]
+id = "real-1796496185-list-new-dash"
+spoken = "new dash erster Punkt new dash zweiter Punkt"
+target = "- Erster Punkt\n- Zweiter Punkt"
+tags = ["de", "list"]
+variants = ["normal"]
+status = "ready"
+needs_llm = false
+[case.provenance]
+source_wav = "handy-1796496192.wav"
+date = "2026-12-05T19:43:12+01:00"
+history_id = 834
+
+[[case]]
+id = "real-1796496213-list-mid-text"
+spoken = "Erster Punkt new dash zweiter Punkt newline dash dritter Punkt"
+target = "Erster Punkt\n- Zweiter Punkt\n- Dritter Punkt"
+tags = ["de", "list"]
+variants = ["normal"]
+status = "ready"
+needs_llm = false
+[case.provenance]
+source_wav = "handy-1796496222.wav"
+date = "2026-12-05T19:43:42+01:00"
+history_id = 835
+
+[[case]]
+id = "real-1796497471-list-false-positive"
+spoken = "Dann wollen wir mal testen, ob das weiterhin funktioniert, dass die Stichpunkte im Text direkt eingefügt werden und es keinen Umbruch gibt bei einem Stichpunkt"
+target = "Dann wollen wir mal testen, ob das weiterhin funktioniert, dass die Stichpunkte im Text direkt eingefügt werden und es keinen Umbruch gibt bei einem Stichpunkt."
+tags = ["de", "list", "false-positive"]
+variants = ["normal"]
+status = "ready"
+needs_llm = false
+[case.provenance]
+source_wav = "handy-1796497482.wav"
+date = "2026-12-05T20:04:42+01:00"
+history_id = 840
+
+[[case]]
+id = "real-1796496320-list-false-positive"
+spoken = "Dann machen wir noch einmal die Gegenprobe. Notiere das mal als Stichpunkt"
+target = "Dann machen wir noch einmal die Gegenprobe. Notiere das mal als Stichpunkt."
+tags = ["de", "list", "false-positive"]
+variants = ["normal"]
+status = "ready"
+needs_llm = false
+[case.provenance]
+source_wav = "handy-1796496326.wav"
+date = "2026-12-05T19:45:27+01:00"
+history_id = 837
+
+[[case]]
+id = "real-1796994926-list-bullet"
+spoken = "Bullet die Platinen wären ja, wenn wir davon zwei oder drei Stück brauchen, wahrscheinlich auch kein Problem. Die könnte man ja anfertigen lassen"
+target = "- Die Platinen wären ja, wenn wir davon zwei oder drei Stück brauchen, wahrscheinlich auch kein Problem. Die könnte man ja anfertigen lassen."
+tags = ["de", "list"]
+variants = ["normal"]
+status = "ready"
+needs_llm = false
+notes = "First 9.3 s of the recording. The model heard \"Bullets.\" in the whole dictation and \"Bullet,\" in this cut; both open the item."
+[case.provenance]
+source_wav = "handy-1796994954.wav"
+date = "2026-12-11T14:15:58+01:00"
+history_id = 868
+
+# Imported 2026-12-11: the user's test phrases for measurements and the
+# "Bullet Point" marker.
+[[case]]
+id = "real-1797001099-list-bullet-point"
+spoken = "Bullet Point Nummer eins"
+target = "- Nummer eins."
+tags = ["de", "list"]
+variants = ["normal"]
+status = "ready"
+needs_llm = false
+[case.provenance]
+source_wav = "handy-1797001103.wav"
+date = "2026-12-11"
+history_id = 879
+
+[[case]]
+id = "real-1797001245-itn-volt"
+spoken = "Zwölf Volt LEDs einkaufen"
+target = "12 Volt LEDs einkaufen."
+tags = ["de", "itn"]
+variants = ["normal"]
+status = "ready"
+needs_llm = false
+[case.provenance]
+source_wav = "handy-1797001250.wav"
+date = "2026-12-11"
+history_id = 881
+
+[[case]]
+id = "real-1797001254-itn-meter"
+spoken = "Ein Meter dreißig bis an die Wand einplanen"
+target = "1,30 Meter bis an die Wand einplanen."
+tags = ["de", "itn"]
+variants = ["normal"]
+status = "ready"
+needs_llm = false
+[case.provenance]
+source_wav = "handy-1797001259.wav"
+date = "2026-12-11"
+history_id = 882
+
+[[case]]
+id = "real-1797001261-itn-meter-decimal"
+spoken = "Fünfzehn Meter fünfundfünfzig bestellen"
+target = "15,55 Meter bestellen."
+tags = ["de", "itn"]
+variants = ["normal"]
+status = "ready"
+needs_llm = false
+[case.provenance]
+source_wav = "handy-1797001266.wav"
+date = "2026-12-11"
+history_id = 883
+
+[[case]]
+id = "real-1797001270-itn-euro-decimal"
+spoken = "Das wären dann tausendsechshundertneununddreißig Euro fünfzehn"
+target = "Das wären dann 1639,15 Euro."
+tags = ["de", "itn"]
+variants = ["normal"]
+status = "ready"
+needs_llm = false
+[case.provenance]
+source_wav = "handy-1797001276.wav"
+date = "2026-12-11"
+history_id = 884

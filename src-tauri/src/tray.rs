@@ -239,6 +239,10 @@ pub fn get_icon_path(theme: AppTheme, state: TrayIconState, badge: bool) -> &'st
 
 /// Sets the recording state shown by the tray (icon + Cancel/model menu).
 pub fn set_tray_state(app: &AppHandle, state: TrayIconState) {
+    // fork(voice-control): a newer recording owns the tray (see `overlap`).
+    if crate::overlap::stale() {
+        return;
+    }
     sync_tray_with(app, |inner| inner.icon_state = state);
 }
 
@@ -247,6 +251,13 @@ pub fn set_tray_state(app: &AppHandle, state: TrayIconState) {
 pub fn dictation_in_progress(app: &AppHandle) -> bool {
     app.try_state::<TrayState>()
         .is_some_and(|state| state.lock().icon_state.is_busy())
+}
+
+// fork(voice-control): the paste-last-transcript hotkey only fires while idle.
+pub(crate) fn current_tray_state(app: &AppHandle) -> TrayIconState {
+    app.try_state::<TrayState>()
+        .map(|state| state.lock().icon_state)
+        .unwrap_or(TrayIconState::Idle)
 }
 
 /// Re-syncs the tray after something other than the recording state changed
@@ -788,7 +799,8 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
     Ok((menu, tooltip))
 }
 
-fn last_transcript_text(entry: &HistoryEntry) -> &str {
+// fork(voice-control): shared with the paste-last-transcript hotkey.
+pub(crate) fn last_transcript_text(entry: &HistoryEntry) -> &str {
     entry
         .post_processed_text
         .as_deref()
