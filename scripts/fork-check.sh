@@ -148,6 +148,7 @@ PROBES=(
   "asr-bias: store updater|src/stores/settingsStore.ts|asr_context_biasing_enabled:"
   "paste: transcript marked transient|src-tauri/src/clipboard.rs|write_transcript_for_paste\(app_handle, text\)"
   "paste: Direct via clipboard|src-tauri/src/clipboard.rs|direct_or_clipboard\(settings\.paste_method\)"
+  "paste: clipboard restored after the read|src-tauri/src/clipboard.rs|if restores_after_read\(settings\.reliable_paste\)"
   "history: pasted text in processed field|src-tauri/src/actions.rs|let pasted_text = \(processed\.final_text != transcription\)"
   "asr-bias: journal counts|src-tauri/src/asr_bias/mod.rs|crate::journal::record_asr_bias"
   "language-allowlist: token script threshold|src-tauri/src/managers/transcription/allowlist.rs|MIN_TOKEN_LETTERS: usize = 3"

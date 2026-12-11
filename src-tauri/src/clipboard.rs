@@ -939,6 +939,16 @@ pub(crate) fn direct_or_clipboard(paste_method: PasteMethod) -> PasteMethod {
     }
 }
 
+/// fork(voice-control): whether a clipboard paste restores the old clipboard
+/// only once the target has read the transcript (`paste_tx`). On macOS always.
+/// The timed restore put a copied image back 400 ms after the keystroke, T3
+/// Code read the clipboard later than that and pasted the image instead of the
+/// dictation (dictation 1797003271229). Elsewhere it stays upstream's debug
+/// switch.
+pub(crate) fn restores_after_read(reliable_paste: bool) -> bool {
+    cfg!(target_os = "macos") || reliable_paste
+}
+
 fn should_send_auto_submit(auto_submit: bool, paste_method: PasteMethod) -> bool {
     auto_submit && paste_method != PasteMethod::None
 }
@@ -1030,8 +1040,9 @@ fn paste_as_configured(
             // On success it fully handles the paste (including auto-submit and
             // clipboard handling) asynchronously; on failure fall through to
             // the legacy path untouched.
+            // fork(voice-control): always on macOS, see `restores_after_read`.
             #[cfg(any(target_os = "macos", target_os = "windows"))]
-            if settings.reliable_paste {
+            if restores_after_read(settings.reliable_paste) {
                 // Runs entirely on the main thread, as it requires.
                 let (text, app) = (text.clone(), app_handle.clone());
                 let (auto_submit, auto_submit_key, clipboard_handling) = (
@@ -1234,6 +1245,12 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
             direct_or_clipboard(PasteMethod::CtrlShiftV),
             PasteMethod::CtrlShiftV
         );
+    }
+
+    #[test]
+    #[cfg(target_os = "macos")]
+    fn the_clipboard_is_restored_after_the_read_without_the_debug_switch() {
+        assert!(restores_after_read(false));
     }
 
     #[test]

@@ -1050,14 +1050,28 @@ the types every dictation became a history entry. The restore of the previous
 clipboard and `clipboard_handling: copy_to_clipboard` write plain text as
 before.
 
+Every clipboard paste on macOS also takes upstream's receipt path (`paste_tx`,
+upstream's debug switch "reliable paste"), whatever that switch says
+(`restores_after_read`). Handy then restores the previous clipboard 200 ms
+after the target read the transcript, or after 8 s without a read. The timed
+restore put the previous clipboard back 400 ms after the keystroke. T3 Code
+once read the clipboard later than that and pasted the image that had been
+copied before instead of the dictation (dictation 1797003271229 on
+2026-12-11). The timed path (`paste_via_clipboard`, with the fork's 400 ms
+floor `CLIPBOARD_RESTORE_DELAY_MS`) remains the fallback when the receipt path
+cannot start. The debug switch has no effect on macOS.
+
 - **New files:** none.
 - **Upstream files touched:** `clipboard.rs` (`direct_or_clipboard`, called at
-  the top of `paste_as_configured`).
-- **Probe:** `paste: Direct via clipboard` and `paste: transcript marked transient`
-  in `scripts/fork-check.sh`.
-- **Upstream check:** does Direct insert text in one step on macOS now?
+  the top of `paste_as_configured`; `restores_after_read` at the
+  `paste_tx::try_reliable_paste` call).
+- **Probe:** `paste: Direct via clipboard`, `paste: transcript marked transient`
+  and `paste: clipboard restored after the read` in `scripts/fork-check.sh`.
+- **Upstream check:** does Direct insert text in one step on macOS now? Is
+  reliable paste on by default (then drop `restores_after_read`)?
   ```bash
   git grep -n "PasteMethod::Direct" upstream/main -- src-tauri/src/clipboard.rs
+  git grep -n "reliable_paste: " upstream/main -- src-tauri/src/settings.rs
   ```
 
 ## paste last transcript hotkey
