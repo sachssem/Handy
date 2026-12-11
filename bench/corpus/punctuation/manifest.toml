@@ -45,6 +45,8 @@ id = "handy-1796496192"
 
 [[case]]
 id = "handy-1796496222"
+# A dictated list of spoken markers, without a sentence in it.
+bare = 1
 
 [[case]]
 id = "handy-1796496276"
@@ -212,3 +214,6 @@ id = "t3-1796923362"
 
 [[case]]
 id = "t3-1796926080"
+
+[[case]]
+id = "handy-1797003331"

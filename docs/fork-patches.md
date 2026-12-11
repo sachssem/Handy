@@ -396,9 +396,13 @@ the two texts in the middle of the words they agree on, so the forced sentence
 end and the cold start fall into the discarded halves. The chunks' texts still
 join with a plain space, so upstream's `join_chunks` is untouched.
 
-Qwen3-ASR also writes an occasional chunk without punctuation or capitals. The
-same audio decodes the same way, so such a chunk is decoded again with
-something changed, up to three times (Qwen3-ASR only):
+Qwen3-ASR also writes an occasional chunk without punctuation or capitals. A
+chunk counts as bare from 8 words on when it has under one mark per 25 words
+(`is_bare`). The floor was 20 words until dictation 1797003321605 came back
+with 19 words and no mark; of the journal's 53 dictations of 5 to 19 words,
+the 5 without any mark were all bare. The same audio decodes the same way, so
+such a chunk is decoded again with something changed, up to three times
+(Qwen3-ASR only):
 
 - A chunk whose runs carry a context prompt (ASR biasing, the text before the
   caret) is first decoded again without it. 15 % of the journal's prompted

@@ -56,6 +56,8 @@ const ATTEMPTS: [(usize, usize); 4] = [
 const KEEP_SAMPLES: usize = OVERLAP_SAMPLES + 2 * SHIFT_SAMPLES;
 /// A bare chunk is decoded again at most this often.
 const MAX_RETRIES: usize = 3;
+/// The fewest words a text needs to count as bare (see [`is_bare`]).
+const MIN_BARE_WORDS: usize = 8;
 /// Silence a retry puts in front of a window that has no other one to move to.
 const LEAD_SILENCE_SAMPLES: usize = RATE * 3 / 10;
 /// Silence a retry appends to a window that has no audio after it.
@@ -281,7 +283,9 @@ fn tokens(text: &str) -> Vec<Token> {
 }
 
 /// A chunk the model wrote (nearly) without punctuation: under one mark per
-/// 25 words.
+/// 25 words. From 8 words on, because a punctuated dictation of that length
+/// ends in a mark at least: of the journal's 53 dictations of 5 to 19 words,
+/// the 5 without any mark were all bare (dictation 1797003321605, 19 words).
 pub fn is_bare(text: &str) -> bool {
     let tokens = tokens(text);
     let marks = tokens
@@ -293,7 +297,7 @@ pub fn is_bare(text: &str) -> bool {
                 .is_some_and(|c| !c.is_alphanumeric())
         })
         .count();
-    tokens.len() >= 20 && marks * 25 < tokens.len()
+    tokens.len() >= MIN_BARE_WORDS && marks * 25 < tokens.len()
 }
 
 /// Find the seam of `first` and `second`, whose shared audio is about
@@ -430,6 +434,12 @@ mod tests {
     fn bare_is_a_long_text_without_marks() {
         let bare = "das ist ein text ohne jedes satzzeichen ".repeat(4);
         assert!(is_bare(&bare));
+        assert!(is_bare(
+            "hier geht der satz dann weiter und bleibt ganz ohne zeichen"
+        ));
+        assert!(!is_bare(
+            "Hier geht der Satz dann weiter und endet mit einem Punkt."
+        ));
         assert!(!is_bare("Kurz und ohne Punkt"));
         let punctuated = "Das ist ein Text, der Satzzeichen hat. ".repeat(4);
         assert!(!is_bare(&punctuated));
